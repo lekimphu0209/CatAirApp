@@ -1,0 +1,42 @@
+============================================================
+KE HOACH TEST APP CAT-AIR - 5 LOAI SUY THOAI
+============================================================
+
+Anh test lay tu Cat-AIR/test_images/ (24 anh, 5 loai degradation):
+
+1. NOISE (nhieu Gaussian): noisy_0000.png .. noisy_0004.png  (5 anh)
+2. RAIN (vet mua):         rain-001.png .. rain-005.png      (5 anh)
+3. HAZE (suong mu):        hazy-01.jpg .. hazy-05.jpg        (5 anh)
+4. LOWLIGHT (thieu sang):  lowlight1.png .. lowlight5.png    (5 anh)
+5. BLUR (mo):              blur1.png, blur2.png, blur4.png, blur5.png (4 anh)
+
+QUY TRINH TEST TREN DIEN THOAI
+------------------------------
+Voi moi loai suy thoai, chon 2-3 anh:
+
+Buoc 1: Copy anh degraded vao dien thoai (qua USB/Google Drive/...)
+Buoc 2: Mo app -> Pick image -> chon anh degraded
+Buoc 3: Bam Restore -> doi xu ly xong (xem progress tile x/y)
+Buoc 4: Bam Save output -> anh restored luu vao Pictures/CatAIR
+Buoc 5: Bam Evaluate mAP:
+        - Neu co anh goc sach tuong ung: Pick clean ref truoc
+          -> app tinh mAP@50 cho ca anh degraded va restored
+          -> so sanh su cai thien
+        - Neu khong co anh goc: app van hien thi so object va
+          mean confidence truoc/sau khoi phuc
+Buoc 6: Chup man hinh ket qua lam minh chung cho bao cao
+
+BENCHMARK TOC DO (yeu cau de bai)
+---------------------------------
+Voi moi che do CPU / GPU+CPU / GPU:
+  - Bam Benchmark -> app tu warm-up 5 lan roi chay 50 lan
+  - Ghi lai mean ms hien thi tren app
+  - Lap voi 3 che do de co bang so sanh 3 tinh huong:
+    hoan toan GPU / mot phan GPU / hoan toan CPU
+
+LUU Y
+-----
+- Anh nho (< 256px) hoac le tile se duoc padding/scale phan canh,
+  chat luong van phan goc tot nhat voi anh chia het cho 256
+- Anh lowlight/rain nen co clean reference de mAP co y nghia
+- Thoi gian restore tren CPU co the vai chuc giay moi tile tuy may

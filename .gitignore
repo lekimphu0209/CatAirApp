@@ -1,0 +1,23 @@
+﻿# Build outputs
+build/
+app/build/
+*.apk
+
+# Gradle
+.gradle/
+gradle-wrapper.jar
+
+# Large model files (over GitHub 100MB limit - copy manually or regenerate)
+app/src/main/assets/catair_fp32_256.tflite
+app/src/main/assets/yolov8n_fp32.tflite
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local config (contains machine-specific SDK path)
+local.properties

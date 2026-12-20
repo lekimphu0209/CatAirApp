@@ -1,0 +1,1 @@
+Place catair_fp32_256.tflite in this folder (app/src/main/assets/)
