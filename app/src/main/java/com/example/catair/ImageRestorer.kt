@@ -3,6 +3,7 @@ package com.example.catair
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
+import kotlinx.coroutines.CancellationException
 import org.tensorflow.lite.Interpreter
 import org.tensorflow.lite.gpu.CompatibilityList
 import org.tensorflow.lite.gpu.GpuDelegate
@@ -67,8 +68,14 @@ class ImageRestorer(
         return floatsToBitmap(output[0])
     }
 
-    /** Restore a full image by tiling into tileSize x tileSize patches. */
-    fun restore(bitmap: Bitmap, onProgress: ((done: Int, total: Int) -> Unit)? = null): Bitmap {
+    /** Restore a full image by tiling into tileSize x tileSize patches.
+     *  Cancellation is cooperative: checked before each tile; a tile already
+     *  inside the native interpreter cannot be interrupted. */
+    fun restore(
+        bitmap: Bitmap,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
+        isCancelled: () -> Boolean = { false }
+    ): Bitmap {
         val w = bitmap.width
         val h = bitmap.height
         val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -79,6 +86,7 @@ class ImageRestorer(
 
         for (r in 0 until rows) {
             for (c in 0 until cols) {
+                if (isCancelled()) throw CancellationException("restore cancelled")
                 val x = c * tileSize
                 val y = r * tileSize
                 val tw = minOf(tileSize, w - x)
@@ -103,19 +111,35 @@ class ImageRestorer(
         return result
     }
 
-    /** Warm-up + timed benchmark. Returns stats in ms. */
-    fun benchmark(bitmap: Bitmap, warmup: Int = 5, runs: Int = 50): BenchResult {
+    /** Warm-up + timed benchmark. Returns stats in ms.
+     *  onProgress(done, total) covers warmup + measured runs so the UI can
+     *  show live progress; isCancelled is checked before every inference. */
+    fun benchmark(
+        bitmap: Bitmap,
+        warmup: Int = 1,
+        runs: Int = 5,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
+        isCancelled: () -> Boolean = { false }
+    ): BenchResult {
         val tile = Bitmap.createScaledBitmap(bitmap, tileSize, tileSize, true)
         val input = bitmapToBuffer(tile)
         val output = Array(1) { Array(tileSize) { Array(tileSize) { FloatArray(3) } } }
+        val total = warmup + runs
+        var done = 0
 
-        repeat(warmup) { interpreter.run(input, output) }
+        repeat(warmup) {
+            if (isCancelled()) throw CancellationException("benchmark cancelled")
+            interpreter.run(input, output)
+            onProgress?.invoke(++done, total)
+        }
 
         val times = DoubleArray(runs)
         for (i in 0 until runs) {
+            if (isCancelled()) throw CancellationException("benchmark cancelled")
             val t0 = SystemClock.elapsedRealtimeNanos()
             interpreter.run(input, output)
             times[i] = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
+            onProgress?.invoke(++done, total)
         }
         return BenchResult(
             meanMs = times.average(),
@@ -132,7 +156,7 @@ class ImageRestorer(
         val runs: Int, val warmup: Int, val delegate: String
     ) {
         override fun toString() =
-            "%s | %dx tile | %d warm-up + %d runs\nmean %.1f ms | min %.1f | max %.1f"
+            "%s | tile %dx%d | %d khởi động + %d lần chạy\nTB %.1f ms | min %.1f | max %.1f"
                 .format(delegate, TILE, TILE, warmup, runs, meanMs, minMs, maxMs)
     }
 

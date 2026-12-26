@@ -21,3 +21,17 @@ Thumbs.db
 
 # Local config (contains machine-specific SDK path)
 local.properties
+
+# Personal/diagnostic files at repo root - not for repo
+.kotlin/
+/build*_log.txt
+/install_log.txt
+/hs_err_pid*.log
+/replay_pid*.log
+/ui_dump*.xml
+/scr*.png
+/gpu*.png
+/now.png
+/cc.png
+/screen_*.png
+/saved_restored.png

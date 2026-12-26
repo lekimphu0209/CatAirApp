@@ -22,7 +22,7 @@ object MapEvaluator {
                 .joinToString("\n") { (id, ap) ->
                     "  ${YoloDetector.COCO_CLASSES.getOrElse(id) { "cls$id" }}: AP=%.3f".format(ap)
                 }
-            return "mAP@50 = %.3f  (GT: %d boxes, detected: %d)\n%s".format(map50, gtCount, detCount, cls)
+            return "mAP@50 = %.3f  (tham chiếu: %d box, phát hiện: %d)\n%s".format(map50, gtCount, detCount, cls)
         }
     }
 

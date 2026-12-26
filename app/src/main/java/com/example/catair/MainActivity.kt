@@ -22,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,10 +45,11 @@ fun RestoreScreen() {
     var cleanBmp by remember { mutableStateOf<Bitmap?>(null) }
     var inputDetBmp by remember { mutableStateOf<Bitmap?>(null) }
     var outputDetBmp by remember { mutableStateOf<Bitmap?>(null) }
-    var status by remember { mutableStateOf("Pick an image to restore") }
+    var status by remember { mutableStateOf("Chọn ảnh để khôi phục") }
     var benchText by remember { mutableStateOf("") }
     var evalText by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val cancelFlag = remember { AtomicBoolean(false) }
     var mode by remember { mutableStateOf(ImageRestorer.Mode.CPU) }
     var restorer by remember { mutableStateOf<ImageRestorer?>(null) }
     var detector by remember { mutableStateOf<YoloDetector?>(null) }
@@ -58,7 +61,7 @@ fun RestoreScreen() {
             restorer = try {
                 ImageRestorer(context, mode)
             } catch (e: Exception) {
-                status = "Model load failed: ${e.message}. Put catair_fp32_256.tflite into assets/"
+                status = "Tải model thất bại: ${e.message}. Hãy đặt ${ImageRestorer.MODEL_PATH} vào assets/"
                 null
             }
         }
@@ -74,7 +77,7 @@ fun RestoreScreen() {
         inputDetBmp = null
         outputDetBmp = null
         evalText = ""
-        status = "Image loaded: ${inputBmp?.width}x${inputBmp?.height}"
+        status = "Đã tải ảnh: ${inputBmp?.width}x${inputBmp?.height}"
     }
 
     // Optional clean (undegraded) reference image -> pseudo ground truth for mAP
@@ -83,7 +86,7 @@ fun RestoreScreen() {
     ) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         cleanBmp = loadBitmap(context, uri)
-        status = "Clean reference loaded: ${cleanBmp?.width}x${cleanBmp?.height}"
+        status = "Đã tải ảnh gốc tham chiếu: ${cleanBmp?.width}x${cleanBmp?.height}"
     }
 
     Column(
@@ -93,7 +96,7 @@ fun RestoreScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Cat-AIR Image Restoration", style = MaterialTheme.typography.headlineSmall)
+        Text("Khôi phục ảnh Cat-AIR", style = MaterialTheme.typography.headlineSmall)
 
         // Delegate mode selector
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +116,7 @@ fun RestoreScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, enabled = !busy) { Text("Pick image") }
+            }, enabled = !busy) { Text("Chọn ảnh") }
 
             Button(
                 enabled = !busy && inputBmp != null && restorer != null,
@@ -121,14 +124,31 @@ fun RestoreScreen() {
                     val bmp = inputBmp ?: return@Button
                     val r = restorer ?: return@Button
                     busy = true
+                    cancelFlag.set(false)
+                    val t0 = System.nanoTime()
                     scope.launch {
-                        outputBmp = withContext(Dispatchers.Default) {
-                            r.restore(bmp) { d, t -> status = "Restoring tile $d/$t" }
+                        try {
+                            outputBmp = withContext(Dispatchers.Default) {
+                                r.restore(
+                                    bmp,
+                                    onProgress = { d, t ->
+                                        val elapsed = (System.nanoTime() - t0) / 1_000_000_000
+                                        status = "Đang khôi phục tile $d/$t — đã chạy ${elapsed}s"
+                                    },
+                                    isCancelled = { cancelFlag.get() }
+                                )
+                            }
+                            val total = (System.nanoTime() - t0) / 1_000_000_000
+                            status = "Hoàn tất trong ${total}s. Ảnh đầu ra ${outputBmp?.width}x${outputBmp?.height}"
+                        } catch (e: CancellationException) {
+                            outputBmp = null
+                            status = "Đã hủy khôi phục"
+                        } catch (e: Exception) {
+                            status = "Lỗi khôi phục: ${e.message}"
                         }
-                        status = "Done. Output ${outputBmp?.width}x${outputBmp?.height}"
                         busy = false
                     }
-                }) { Text("Restore") }
+                }) { Text("Khôi phục") }
 
             Button(
                 enabled = !busy && inputBmp != null && restorer != null,
@@ -136,14 +156,31 @@ fun RestoreScreen() {
                     val bmp = inputBmp ?: return@Button
                     val r = restorer ?: return@Button
                     busy = true
+                    cancelFlag.set(false)
+                    benchText = ""
                     scope.launch {
-                        val res = withContext(Dispatchers.Default) {
-                            r.benchmark(bmp, warmup = 5, runs = 50)
+                        try {
+                            val res = withContext(Dispatchers.Default) {
+                                r.benchmark(
+                                    bmp,
+                                    warmup = 1,
+                                    runs = 5,
+                                    onProgress = { d, t ->
+                                        status = "Đang đo hiệu năng $d/$t lần chạy (${r.delegateUsed})"
+                                    },
+                                    isCancelled = { cancelFlag.get() }
+                                )
+                            }
+                            benchText = res.toString()
+                            status = "Đo hiệu năng hoàn tất"
+                        } catch (e: CancellationException) {
+                            status = "Đã hủy đo hiệu năng"
+                        } catch (e: Exception) {
+                            status = "Lỗi đo hiệu năng: ${e.message}"
                         }
-                        benchText = res.toString()
                         busy = false
                     }
-                }) { Text("Benchmark") }
+                }) { Text("Đo hiệu năng") }
         }
 
         // Save + YOLO evaluation row
@@ -153,12 +190,12 @@ fun RestoreScreen() {
                 onClick = {
                     val out = outputBmp ?: return@Button
                     val saved = saveBitmapToGallery(context, out, "catair_restored_${System.currentTimeMillis()}.png")
-                    status = if (saved) "Restored image saved to gallery" else "Save failed"
-                }) { Text("Save output") }
+                    status = if (saved) "Đã lưu ảnh khôi phục vào thư viện" else "Lưu thất bại"
+                }) { Text("Lưu kết quả") }
 
             Button(onClick = {
                 cleanPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, enabled = !busy) { Text(if (cleanBmp == null) "Pick clean ref" else "Clean ref OK") }
+            }, enabled = !busy) { Text(if (cleanBmp == null) "Chọn ảnh gốc" else "Ảnh gốc OK") }
 
             Button(
                 enabled = !busy && inputBmp != null,
@@ -174,13 +211,24 @@ fun RestoreScreen() {
                         evalText = result.first
                         inputDetBmp = result.second
                         outputDetBmp = result.third
-                        status = "YOLO evaluation done"
+                        status = "Đánh giá YOLO hoàn tất"
                         busy = false
                     }
-                }) { Text("Evaluate mAP") }
+                }) { Text("Đánh giá mAP") }
         }
 
-        if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (busy) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LinearProgressIndicator(modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = {
+                    cancelFlag.set(true)
+                    status = "Đang hủy — chờ inference hiện tại kết thúc..."
+                }) { Text("Hủy") }
+            }
+        }
         Text(status)
         if (benchText.isNotEmpty()) {
             Card { Text(benchText, modifier = Modifier.padding(12.dp)) }
@@ -190,19 +238,19 @@ fun RestoreScreen() {
         }
 
         inputBmp?.let {
-            Text("Input", style = MaterialTheme.typography.titleMedium)
+            Text("Ảnh đầu vào", style = MaterialTheme.typography.titleMedium)
             Image(it.asImageBitmap(), null, modifier = Modifier.fillMaxWidth())
         }
         inputDetBmp?.let {
-            Text("YOLO on input", style = MaterialTheme.typography.titleMedium)
+            Text("YOLO trên ảnh đầu vào", style = MaterialTheme.typography.titleMedium)
             Image(it.asImageBitmap(), null, modifier = Modifier.fillMaxWidth())
         }
         outputBmp?.let {
-            Text("Restored", style = MaterialTheme.typography.titleMedium)
+            Text("Ảnh đã khôi phục", style = MaterialTheme.typography.titleMedium)
             Image(it.asImageBitmap(), null, modifier = Modifier.fillMaxWidth())
         }
         outputDetBmp?.let {
-            Text("YOLO on restored", style = MaterialTheme.typography.titleMedium)
+            Text("YOLO trên ảnh khôi phục", style = MaterialTheme.typography.titleMedium)
             Image(it.asImageBitmap(), null, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -224,7 +272,7 @@ private fun evaluateWithYolo(
     val detector = try {
         YoloDetector(context)
     } catch (e: Exception) {
-        return Triple("YOLO load failed: ${e.message}. Put ${YoloDetector.MODEL_PATH} into assets/", null, null)
+        return Triple("Tải YOLO thất bại: ${e.message}. Hãy đặt ${YoloDetector.MODEL_PATH} vào assets/", null, null)
     }
     onDetector(detector)
 
@@ -234,16 +282,16 @@ private fun evaluateWithYolo(
 
     val gt = clean?.let { detector.detect(it, scoreThreshold = 0.25f) }
     if (clean != null && gt.isNullOrEmpty()) {
-        sb.append("No objects in clean reference, cannot compute mAP.\n\n")
+        sb.append("Không có đối tượng nào trong ảnh gốc, không thể tính mAP.\n\n")
     }
 
     if (!gt.isNullOrEmpty()) {
-        sb.append("== Degraded input ==\n")
+        sb.append("== Ảnh đầu vào (nhiễu) ==\n")
         sb.append(MapEvaluator.evaluate(detInput, gt).toString()).append("\n\n")
     } else {
         val conf = if (detInput.isEmpty()) 0f else detInput.map { it.score }.average().toFloat()
-        sb.append("Degraded input: ${detInput.size} objects (mean conf %.2f)\n".format(conf))
-        sb.append("Tip: pick clean reference image to compute mAP.\n\n")
+        sb.append("Ảnh đầu vào: ${detInput.size} đối tượng (conf TB %.2f)\n".format(conf))
+        sb.append("Gợi ý: chọn ảnh gốc tham chiếu để tính mAP.\n\n")
     }
 
     var restoredBoxes: Bitmap? = null
@@ -251,14 +299,14 @@ private fun evaluateWithYolo(
         val detRestored = detector.detect(restored)
         restoredBoxes = detector.drawDetections(restored, detRestored)
         if (!gt.isNullOrEmpty()) {
-            sb.append("== Restored output ==\n")
+            sb.append("== Ảnh đã khôi phục ==\n")
             sb.append(MapEvaluator.evaluate(detRestored, gt).toString())
         } else {
             val conf = if (detRestored.isEmpty()) 0f else detRestored.map { it.score }.average().toFloat()
-            sb.append("Restored output: ${detRestored.size} objects (mean conf %.2f)".format(conf))
+            sb.append("Ảnh khôi phục: ${detRestored.size} đối tượng (conf TB %.2f)".format(conf))
         }
     } else {
-        sb.append("(restore the image first to compare before/after)")
+        sb.append("(hãy khôi phục ảnh trước để so sánh trước/sau)")
     }
 
     return Triple(sb.toString(), inputBoxes, restoredBoxes)
