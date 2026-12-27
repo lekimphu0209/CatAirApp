@@ -56,7 +56,7 @@ flowchart TD
 | Host native fp32 (i7-9850H) | **9,6 s** | CPU desktop, đầy đủ AVX2 |
 | Emulator x86 6 GB fp32 | 158,0 s (min 113,4 / max 180,7) | Chậm ~16× host do ảo hóa — không đại diện thiết bị thật |
 
-![Kết quả benchmark trên thiết bị](test-results/screenshot_benchmark_ket_qua.png)
+<img src="test-results/screenshot_benchmark_ket_qua.png" width="300" alt="Kết quả benchmark trên thiết bị">
 
 Các hướng tối ưu đã đo lường và loại bỏ định lượng: fp16 không nhanh hơn trên CPU x86 (10,7 s), int8 chậm hơn (15,8 s) và giảm chất lượng (PSNR 44,8 vs 46,0 dB). Chi tiết đầy đủ: mục **Báo cáo kiểm thử** bên dưới
 
@@ -155,7 +155,7 @@ cd CatAirApp
 
 Khi đang khôi phục hoặc đo hiệu năng, bên cạnh thanh tiến trình có nút **Hủy**. Do inference chạy native không thể ngắt giữa chừng, hủy có hiệu lực **ngay sau tile/lần chạy hiện tại kết thúc** — thường trong vòng một inference.
 
-![Nút Hủy khi tác vụ đang chạy](test-results/screenshot_nut_huy.png)
+<img src="test-results/screenshot_nut_huy.png" width="300" alt="Nút Hủy khi tác vụ đang chạy">
 
 #### 4.3. Đo hiệu năng thiết bị
 
@@ -168,7 +168,7 @@ TB 158027.2 ms | min 113446.0 | max 180659.4
 
 *(Số liệu thật đo trên emulator x86 6 GB)*
 
-![Kết quả đo hiệu năng thực tế](test-results/screenshot_benchmark_ket_qua.png)
+<img src="test-results/screenshot_benchmark_ket_qua.png" width="300" alt="Kết quả đo hiệu năng thực tế">
 
 Ý nghĩa: thời gian **trung bình/min/max** mỗi inference (ms). Chia cho 1000 ra giây — đây chính là thời gian xử lý **mỗi tile** khi khôi phục. Nhân với số tile của ảnh để ước lượng tổng thời gian.
 
@@ -345,11 +345,11 @@ Model chứa op `Erf` (trong GELU) không có TFLite builtin nên bắt buộc S
 | Chậm nhất (max) | 180,7 giây |
 | Cấu hình đo | tile 256×256 — phiên đo dùng 1 khởi động + 5 lần chạy để khả thi trên emulator chậm; thống kê mỗi inference không phụ thuộc số lần chạy. App hiện implement đúng đề: 5 warm-up + 50 lần chạy |
 
-![Kết quả benchmark trên emulator](test-results/screenshot_benchmark_ket_qua.png)
+<img src="test-results/screenshot_benchmark_ket_qua.png" width="300" alt="Kết quả benchmark trên emulator">
 
 So với host native (9,6 giây/inference), emulator x86 chậm hơn **~16 lần** dù đủ RAM và đủ SIMD — chi phí ảo hóa CPU cho workload SIMD nặng. Trong quá trình đo, qemu còn crash một lần dưới tải inference kéo dài. **Kết luận thực tiễn: không đánh giá hiệu năng app qua emulator x86 — bắt buộc đo trên thiết bị ARM thật.**
 
-![Tiến độ benchmark theo thời gian thực](test-results/screenshot_benchmark_tien_do.png)
+<img src="test-results/screenshot_benchmark_tien_do.png" width="300" alt="Tiến độ benchmark">
 
 *Tính năng: trạng thái cập nhật từng lần chạy (x/tổng), thanh tiến trình và nút Hủy luôn sẵn sàng.*
 
