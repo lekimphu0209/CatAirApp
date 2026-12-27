@@ -1,8 +1,42 @@
 # Cat-AIR — Khôi phục ảnh phục vụ nhận diện trên Android
 
-Ứng dụng Android khôi phục ảnh suy giảm chất lượng (nhiễu, mờ, thiếu sáng, mưa, sương) bằng transformer **PromptXRestormer** chạy hoàn toàn **on-device** (TFLite fp32, tile 256×256), tích hợp đánh giá định lượng bằng YOLOv8n + mAP@50.
+Ứng dụng Android khôi phục ảnh suy giảm chất lượng (nhiễu, mờ, thiếu sáng, mưa, sương) bằng transformer **PromptXRestormer** chạy hoàn toàn **on-device**, tích hợp đánh giá định lượng bằng YOLOv8n + mAP@50.
 
-Bài tập lớn môn Phát triển ứng dụng di động.
+*Bài tập lớn môn Phát triển ứng dụng di động — nhóm thực hiện theo mô hình trong bảng 3 của bài khảo sát "A Survey on All-in-One Image Restoration".*
+
+## Thông tin nhanh
+
+| Hạng mục | Chi tiết |
+|----------|----------|
+| **Mô hình** | PromptXRestormer — pretrained từ HuggingFace [`jiachenjiang/Cat-AIR`](https://huggingface.co/spaces/jiachenjiang/Cat-AIR), convert PyTorch → ONNX → TFLite fp32 (256×256) |
+| **Nền tảng** | Android 10+ (minSdk 29), hoàn toàn offline, không quyền Internet |
+| **Xử lý** | 3 chế độ CPU / GPU+CPU / GPU theo yêu cầu đề bài |
+| **Benchmark** | 5 warm-up + 50 lần chạy lấy trung bình, in kết quả ngay trên app |
+| **Đánh giá** | YOLOv8n detection + mAP@50, vẽ bounding box trực quan |
+| **Mã nguồn model** | 2 file `.tflite` có sẵn trong repo qua Git LFS |
+
+## Pipeline hoạt động
+
+```mermaid
+flowchart TD
+    A[Ảnh suy giảm chất lượng<br>nhiễu/mờ/mưa/sương/thiếu sáng] --> B[Chia tile 256×256]
+    B --> C[Khôi phục PromptXRestormer<br>TFLite fp32 on-device]
+    C --> D[Ghép lại đúng kích thước gốc]
+    D --> E[YOLOv8n detection]
+    F[Ảnh nhiễu ban đầu] --> G[YOLOv8n detection]
+    E --> H[mAP@50 so sánh<br>chứng minh cải thiện]
+    G --> H
+```
+
+## Mục lục
+
+- [Kết quả nổi bật](#kết-quả-nổi-bật) — ảnh trước/sau khôi phục
+- [Kết quả benchmark](#kết-quả-benchmark) — số liệu đo hiệu năng
+- [Tính năng](#tính-năng)
+- [Cài đặt](#cài-đặt)
+- [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng) — thao tác chi tiết, xử lý sự cố, FAQ
+- [Báo cáo kiểm thử](#báo-cáo-kiểm-thử) — phân tích định lượng đầy đủ
+- [Cấu trúc mã nguồn](#cấu-trúc-mã-nguồn)
 
 ## Kết quả nổi bật
 
@@ -37,9 +71,11 @@ Các hướng tối ưu đã đo lường và loại bỏ định lượng: fp16
 
 ## Cài đặt
 
-1. Copy 2 file model vào `app/src/main/assets/`:
-   - `catair_fp32_256.tflite` — model khôi phục (201 MB, convert từ ONNX — không có trong repo do giới hạn GitHub)
-   - `yolov8n_fp32.tflite` — model detection YOLOv8n
+1. Clone repo — 2 file model đã có sẵn qua Git LFS trong `app/src/main/assets/`:
+   - `catair_fp32_256.tflite` — model khôi phục (201 MB)
+   - `yolov8n_fp32.tflite` — model detection YOLOv8n (12 MB)
+
+   *(Cần cài [Git LFS](https://git-lfs.com) trước khi clone để tải đúng file model; nếu clone không qua LFS sẽ chỉ nhận được file pointer)*
 2. Mở project bằng Android Studio, sync Gradle, build:
 
 ```powershell
@@ -220,7 +256,7 @@ APK debug chứa model 201 MB + native lib cho đủ 4 kiến trúc CPU (arm64/a
 - Model chứa op Erf không có trong TFLite builtin → bắt buộc Select TF Ops (tensorflow-lite-select-tf-ops), runtime Flex xử lý 59/4806 node — nguyên nhân chính của memory duplication và một phần chi phí inference
 - Hướng tối ưu tương lai (cần train/export lại model, ngoài phạm vi app): thay GELU bằng xấp xỉ tanh hoặc ReLU để loại bỏ Flex ops — giảm mạnh memory footprint và cho phép GPU delegate nhận toàn bộ đồ thị
 - XNNPACK threads = số nhân CPU khả dụng (Runtime.availableProcessors)
-- Benchmark: scale ảnh về 1 tile, 1 warmup + 5 runs, đo elapsedRealtimeNanos quanh interpreter.run
+- Benchmark: scale ảnh về 1 tile, 5 warmup + 50 runs theo yêu cầu đề bài, đo elapsedRealtimeNanos quanh interpreter.run
 
 ---
 
@@ -335,6 +371,3 @@ So với host native (9,6 giây/inference), emulator x86 chậm hơn **~16 lần
 - `MapEvaluator.kt` — mAP@50 theo giao thức 101-point interpolation của COCO
 - `MainActivity.kt` — UI Compose tiếng Việt
 
-## Lưu ý hiệu năng quan trọng
-
-Mô hình là transformer nghiên cứu hàng chục triệu tham số — không phải model tối ưu mobile. Footprint bộ nhớ khi inference gấp 3–5× kích thước model do op `Erf` bắt buộc TensorFlow Flex runtime. Thiết bị thiếu RAM sẽ chậm bất thường do swap — xem phân tích đầy đủ trong báo cáo kiểm thử bên dưới.
