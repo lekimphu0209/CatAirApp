@@ -68,14 +68,20 @@ cd CatAirApp
 
 Khi đang khôi phục hoặc đo hiệu năng, bên cạnh thanh tiến trình có nút **Hủy**. Do inference chạy native không thể ngắt giữa chừng, hủy có hiệu lực **ngay sau tile/lần chạy hiện tại kết thúc** — thường trong vòng một inference.
 
+![Nút Hủy khi tác vụ đang chạy](test-results/screenshot_nut_huy.png)
+
 ### 4.3. Đo hiệu năng thiết bị
 
 Bấm **Đo hiệu năng** (cần đã chọn ảnh). Ứng dụng chạy 1 lượt khởi động + 5 lượt đo trên một tile, hiển thị tiến độ từng lần, rồi báo thống kê:
 
 ```
 CPU (XNNPACK) | tile 256x256 | 1 khởi động + 5 lần chạy
-TB 9500.0 ms | min 9100.0 | max 10200.0
+TB 158027.2 ms | min 113446.0 | max 180659.4
 ```
+
+*(Số liệu thật đo trên emulator x86 6 GB)*
+
+![Kết quả đo hiệu năng thực tế](test-results/screenshot_benchmark_ket_qua.png)
 
 Ý nghĩa: thời gian **trung bình/min/max** mỗi inference (ms). Chia cho 1000 ra giây — đây chính là thời gian xử lý **mỗi tile** khi khôi phục. Nhân với số tile của ảnh để ước lượng tổng thời gian.
 

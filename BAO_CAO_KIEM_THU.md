@@ -49,6 +49,16 @@ Quá trình chẩn đoán loại trừ từng giả thuyết:
 
 Model chứa op `Erf` (trong GELU) không có TFLite builtin nên bắt buộc Select TF Ops: log xác nhận `TfLiteFlexDelegate: 59 nodes delegated out of 4806 nodes with 59 partitions` — đây là nguồn gốc memory duplication và không thể loại bỏ mà không export lại model.
 
+## 4b. Minh họa khôi phục trước/sau
+
+Ảnh nhiễu đầu vào (Gaussian noise nặng) và kết quả sau khi khôi phục qua model trên thiết bị:
+
+| Ảnh nhiễu đầu vào | Ảnh sau khôi phục |
+|:---:|:---:|
+| ![Ảnh nhiễu](test-results/anh_test_dau_vao_nhieu.png) | ![Ảnh khôi phục](test-results/anh_khoi_phuc_mau.png) |
+
+Đầu vào nhiễu đến mức YOLO không phát hiện được đối tượng nào; sau khôi phục, đối tượng (gấu) rõ ràng trở lại — đây là giá trị cốt lõi của pipeline khôi phục phục vụ nhận diện.
+
 ## 5. Kiểm thử chức năng trên emulator (bản v2)
 
 | Hạng mục | Kết quả | Bằng chứng |
@@ -59,11 +69,30 @@ Model chứa op `Erf` (trong GELU) không có TFLite builtin nên bắt buộc S
 | Tiến độ benchmark | **Đạt** — trạng thái cập nhật theo từng lần chạy | theo dõi trực tiếp trên emulator |
 | Khởi tạo chế độ GPU+CPU | **Đạt** — không crash khi chuyển chế độ | test-results/screenshot_gpu_cpu_mode.png |
 
+## 5b. Kết quả benchmark trên emulator (đo ngày 27/12/2026)
+
+Đo bằng chính tính năng Đo hiệu năng trong app, ảnh test 256×256, emulator 6 GB RAM, chế độ CPU (XNNPACK), không còn swap thrashing (MemAvailable 2,5 GB trong lúc chạy):
+
+| Chỉ số | Giá trị |
+|--------|---------|
+| Trung bình mỗi inference | **158,0 giây** |
+| Nhanh nhất (min) | 113,4 giây |
+| Chậm nhất (max) | 180,7 giây |
+| Cấu hình đo | tile 256×256, 1 khởi động + 5 lần chạy |
+
+![Kết quả benchmark trên emulator](test-results/screenshot_benchmark_ket_qua.png)
+
+So với host native (9,6 giây/inference), emulator x86 chậm hơn **~16 lần** dù đủ RAM và đủ SIMD — chi phí ảo hóa CPU cho workload SIMD nặng. Trong quá trình đo, qemu còn crash một lần dưới tải inference kéo dài. **Kết luận thực tiễn: không đánh giá hiệu năng app qua emulator x86 — bắt buộc đo trên thiết bị ARM thật.**
+
+![Tiến độ benchmark theo thời gian thực](test-results/screenshot_benchmark_tien_do.png)
+
+*Tính năng mới: trạng thái cập nhật từng lần chạy (x/6), thanh tiến trình và nút Hủy luôn sẵn sàng.*
+
 ## 6. Hạn chế đã biết
 
-- Chưa đo được thời gian inference cuối cùng trên emulator 6 GB do automation picker ảnh không ổn định sau reboot — người dùng tự đo bằng tính năng Đo hiệu năng trong app (chỉ 6 inference, có nút Hủy)
-- Đo trên emulator x86 không đại diện cho thiết bị ARM thật
+- Đo trên emulator x86 không đại diện cho thiết bị ARM thật (chậm ~16 lần host native)
 - mAP trong app là pseudo-mAP (ground truth lấy từ detection trên ảnh gốc), không phải mAP chuẩn benchmark
+- Chưa đo được chế độ GPU+CPU hoàn chỉnh — GPU delegate trên emulator x86 dùng OpenGL host-translated, không phản ánh GPU thiết bị thật
 
 ## 7. Khuyến nghị
 
