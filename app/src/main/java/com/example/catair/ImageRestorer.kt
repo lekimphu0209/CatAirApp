@@ -116,8 +116,8 @@ class ImageRestorer(
      *  show live progress; isCancelled is checked before every inference. */
     fun benchmark(
         bitmap: Bitmap,
-        warmup: Int = 1,
-        runs: Int = 5,
+        warmup: Int = 5,
+        runs: Int = 50,
         onProgress: ((done: Int, total: Int) -> Unit)? = null,
         isCancelled: () -> Boolean = { false }
     ): BenchResult {

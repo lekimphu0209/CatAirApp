@@ -163,8 +163,8 @@ fun RestoreScreen() {
                             val res = withContext(Dispatchers.Default) {
                                 r.benchmark(
                                     bmp,
-                                    warmup = 1,
-                                    runs = 5,
+                                    warmup = 5,
+                                    runs = 50,
                                     onProgress = { d, t ->
                                         status = "Đang đo hiệu năng $d/$t lần chạy (${r.delegateUsed})"
                                     },
