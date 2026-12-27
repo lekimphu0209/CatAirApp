@@ -4,6 +4,13 @@
 
 *Bài tập lớn môn Phát triển ứng dụng di động — nhóm thực hiện theo mô hình trong bảng 3 của bài khảo sát "A Survey on All-in-One Image Restoration".*
 
+## Giới thiệu
+
+**Vấn đề.** Ảnh chụp thực tế thường xuyên suy giảm chất lượng: nhiễu hạt khi thiếu sáng, mờ do chuyển động, mưa và sương che khuất chi tiết. Với mắt người, nội dung ảnh vẫn đoán được — nhưng với hệ thống nhận diện tự động thì khác: suy giảm chất lượng phá hỏng gần như hoàn toàn khả năng phát hiện, đối tượng "biến mất" khỏi kết quả detection.
+
+**Giải pháp.** Dự án xây dựng pipeline khôi phục ảnh phục vụ nhận diện, chạy hoàn toàn trên thiết bị Android: ảnh suy giảm đi qua mô hình transformer khôi phục all-in-one PromptXRestormer — một mô hình duy nhất xử lý nhiều loại suy giảm mà không cần biết trước loại nhiễu. Chất lượng khôi phục sau đó được kiểm chứng định lượng ngay trong app bằng mức cải thiện detection của YOLOv8n qua chỉ số mAP@50.
+
+**Kết quả.** Trên bộ test thực nghiệm, ảnh nhiễu nặng khiến YOLO phát hiện 0 đối tượng; sau khôi phục, đối tượng được nhận diện trở lại với độ tin cậy cao. Toàn bộ xử lý offline trên thiết bị, không gửi dữ liệu ra ngoài, đo hiệu năng 3 chế độ CPU/GPU+CPU/GPU theo đúng yêu cầu đề bài.
 ## Thông tin nhanh
 
 | Hạng mục | Chi tiết |
@@ -30,6 +37,7 @@ flowchart TD
 
 ## Mục lục
 
+- [Giới thiệu](#giới-thiệu) — vấn đề, giải pháp, kết quả
 - [Kết quả nổi bật](#kết-quả-nổi-bật) — ảnh trước/sau khôi phục
 - [Kết quả benchmark](#kết-quả-benchmark) — số liệu đo hiệu năng
 - [Tính năng](#tính-năng)
@@ -56,7 +64,7 @@ flowchart TD
 | Host native fp32 (i7-9850H) | **9,6 s** | CPU desktop, đầy đủ AVX2 |
 | Emulator x86 6 GB fp32 | 158,0 s (min 113,4 / max 180,7) | Chậm ~16× host do ảo hóa — không đại diện thiết bị thật |
 
-<img src="test-results/screenshot_benchmark_ket_qua.png" width="300" alt="Kết quả benchmark trên thiết bị">
+<img src="test-results/screenshot_benchmark_ket_qua.png" width="300" alt="Kết quả benchmark trên emulator x86">
 
 Các hướng tối ưu đã đo lường và loại bỏ định lượng: fp16 không nhanh hơn trên CPU x86 (10,7 s), int8 chậm hơn (15,8 s) và giảm chất lượng (PSNR 44,8 vs 46,0 dB). Chi tiết đầy đủ: mục **Báo cáo kiểm thử** bên dưới
 
