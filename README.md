@@ -259,6 +259,9 @@ Không. Mọi xử lý on-device, app không khai báo quyền Internet.
 **Vì sao APK nặng?**
 APK debug chứa model 201 MB + native lib cho đủ 4 kiến trúc CPU (arm64/armv7/x86/x86_64). Khi phát hành nên dùng APK split theo ABI hoặc App Bundle — kích thước mỗi thiết bị giảm còn ~1/3.
 
+**App có chạy trên iPhone/iOS không?**
+Không — app viết native Android (Kotlin/Jetpack Compose + TensorFlow Lite Android) theo đúng phạm vi đề bài. Model TFLite là định dạng portable nên về nguyên tắc có thể port sang iOS qua CoreML hoặc TensorFlow Lite for iOS — hướng phát triển tương lai ngoài phạm vi đồ án này. Riêng ảnh chụp từ iPhone (JPEG/PNG) vẫn xử lý bình thường khi đưa vào app trên thiết bị Android.
+
 ### 8. Ghi chú kỹ thuật (cho developer)
 
 - Pipeline: ảnh → chia tile 256×256 → normalize [0,1] → TFLite fp32 → ghép tile
