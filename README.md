@@ -14,7 +14,7 @@ Bài tập lớn môn Phát triển ứng dụng di động.
 
 ## Kết quả benchmark
 
-Đo bằng tính năng Đo hiệu năng trong app (1 khởi động + 5 lần chạy, tile 256×256):
+Đo bằng tính năng Đo hiệu năng trong app (khởi động 5 lần + chạy 50 lần lấy trung bình theo yêu cầu đề bài, tile 256×256):
 
 | Môi trường | Thời gian/inference | Ghi chú |
 |-----------|--------------------:|---------|

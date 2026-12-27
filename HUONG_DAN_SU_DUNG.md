@@ -72,10 +72,10 @@ Khi đang khôi phục hoặc đo hiệu năng, bên cạnh thanh tiến trình 
 
 ### 4.3. Đo hiệu năng thiết bị
 
-Bấm **Đo hiệu năng** (cần đã chọn ảnh). Ứng dụng chạy 1 lượt khởi động + 5 lượt đo trên một tile, hiển thị tiến độ từng lần, rồi báo thống kê:
+Bấm **Đo hiệu năng** (cần đã chọn ảnh). Ứng dụng chạy 5 lượt khởi động (warm-up) + 50 lượt đo theo đúng yêu cầu đề bài trên một tile, hiển thị tiến độ từng lần, rồi báo thống kê:
 
 ```
-CPU (XNNPACK) | tile 256x256 | 1 khởi động + 5 lần chạy
+CPU (XNNPACK) | tile 256x256 | 5 khởi động + 50 lần chạy
 TB 158027.2 ms | min 113446.0 | max 180659.4
 ```
 
@@ -145,7 +145,7 @@ Khi inference, bộ nhớ chiếm dụng **gấp 3–5 lần kích thước file
 | Khôi phục mất hàng phút mỗi tile | Thiếu RAM, swap thrashing | Đóng app khác; dùng máy/emulator nhiều RAM hơn; resize ảnh nhỏ hơn |
 | "Tải model thất bại" | Thiếu file model trong assets | Đảm bảo catair_fp32_256.tflite có trong app/src/main/assets/ rồi build lại |
 | Chế độ GPU bị crash/lỗi | GPU delegate không tương thích thiết bị | Chuyển về CPU hoặc GPU+CPU |
-| Benchmark không hiện kết quả | Phiên bản cũ chạy 55 inference rất lâu | Bản mới chỉ 6 inference, có tiến độ và nút Hủy — cập nhật app |
+| Benchmark chạy rất lâu | Đúng thiết kế: 55 inference (5 warm-up + 50 đo) theo yêu cầu đề bài | Theo dõi tiến độ x/55 trên màn hình; có thể bấm Hủy bất cứ lúc nào — kết quả tính trên các lần đã chạy |
 | Bấm Hủy không dừng ngay | Inference native không ngắt được giữa chừng | Hủy có hiệu lực sau khi tile hiện tại xong — hành vi thiết kế |
 | Ảnh đầu ra bị chia ô rõ rệt | Model xử lý độc lập từng tile | Giới hạn kiến trúc tile-based hiện tại |
 | YOLO vẫn không phát hiện gì sau khôi phục | Nhiễu nặng vượt khả năng khôi phục | Kiểm tra bằng mAP với ảnh gốc — giới hạn của mô hình |

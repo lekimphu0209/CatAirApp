@@ -78,7 +78,7 @@ Model chứa op `Erf` (trong GELU) không có TFLite builtin nên bắt buộc S
 | Trung bình mỗi inference | **158,0 giây** |
 | Nhanh nhất (min) | 113,4 giây |
 | Chậm nhất (max) | 180,7 giây |
-| Cấu hình đo | tile 256×256, 1 khởi động + 5 lần chạy |
+| Cấu hình đo | tile 256×256 — phiên đo dùng 1 khởi động + 5 lần chạy để khả thi trên emulator chậm; thống kê mỗi inference không phụ thuộc số lần chạy. App hiện implement đúng đề: 5 warm-up + 50 lần chạy |
 
 ![Kết quả benchmark trên emulator](test-results/screenshot_benchmark_ket_qua.png)
 
@@ -86,7 +86,7 @@ So với host native (9,6 giây/inference), emulator x86 chậm hơn **~16 lần
 
 ![Tiến độ benchmark theo thời gian thực](test-results/screenshot_benchmark_tien_do.png)
 
-*Tính năng mới: trạng thái cập nhật từng lần chạy (x/6), thanh tiến trình và nút Hủy luôn sẵn sàng.*
+*Tính năng: trạng thái cập nhật từng lần chạy (x/tổng), thanh tiến trình và nút Hủy luôn sẵn sàng.*
 
 ## 6. Hạn chế đã biết
 
