@@ -36,6 +36,7 @@ flowchart TD
 - [Cài đặt](#cài-đặt)
 - [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng) — thao tác chi tiết, xử lý sự cố, FAQ
 - [Báo cáo kiểm thử](#báo-cáo-kiểm-thử) — phân tích định lượng đầy đủ
+- [Nguồn mô hình và trích dẫn](#nguồn-mô-hình-và-trích-dẫn)
 - [Cấu trúc mã nguồn](#cấu-trúc-mã-nguồn)
 
 ## Kết quả nổi bật
@@ -363,6 +364,37 @@ So với host native (9,6 giây/inference), emulator x86 chậm hơn **~16 lần
 1. Chạy trên thiết bị ARM thật RAM ≥ 4 GB, đo hiệu năng thực bằng tính năng trong app
 2. Thử chế độ GPU+CPU trên thiết bị thật — GPU delegate dùng fp16 nội bộ
 3. Hướng dài hạn: export lại model thay GELU bằng xấp xỉ tanh/ReLU để loại bỏ Flex ops — giảm memory footprint và mở đường cho GPU delegate nhận toàn bộ đồ thị
+
+## Nguồn mô hình và trích dẫn
+
+App sử dụng trọng số pretrained của bài báo:
+
+> **Cat-AIR: Content and Task-Aware All-in-One Image Restoration**
+> Jiachen Jiang, Tianyu Ding, Ke Zhang, Jinxin Zhou, Tianyi Chen, Ilya Zharkov, Zhihui Zhu, Luming Liang — Ohio State University, Microsoft, Johns Hopkins University
+> arXiv:2503.17915 (2025). Phiên bản mở rộng sau đổi tên **CART** — Composite-Adaptive Routing and Task Conditioning (NeurIPS)
+
+Nguồn chính thức:
+
+| Tài nguyên | Đường dẫn |
+|-----------|-----------|
+| Bài báo | [arxiv.org/abs/2503.17915](https://arxiv.org/abs/2503.17915) |
+| Mã nguồn gốc | [github.com/kongwanbianjinyu/Cat-AIR](https://github.com/kongwanbianjinyu/Cat-AIR) |
+| Trang project | [kongwanbianjinyu.github.io/Cat-AIR](https://kongwanbianjinyu.github.io/Cat-AIR/) |
+| Trọng số pretrained | HuggingFace space [`jiachenjiang/Cat-AIR`](https://huggingface.co/spaces/jiachenjiang/Cat-AIR) |
+
+Checkpoint sử dụng: `promptxrestormer_epoch=64-step=578630.ckpt` — kiến trúc PromptXRestormer kế thừa X-Restormer, convert sang TFLite fp32 tile 256×256 theo pipeline trong repo này.
+
+BibTeX trích dẫn:
+
+```bibtex
+@article{jiang2025catair,
+  title={Cat-AIR: Content and Task-Aware All-in-One Image Restoration},
+  author={Jiang, Jiachen and Ding, Tianyu and Zhang, Ke and Zhou, Jinxin
+          and Chen, Tianyi and Zharkov, Ilya and Zhu, Zhihui and Liang, Luming},
+  journal={arXiv preprint arXiv:2503.17915},
+  year={2025}
+}
+```
 
 ## Cấu trúc mã nguồn
 
